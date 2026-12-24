@@ -124,7 +124,8 @@ def solve_case(u, masks):
             co[e] |= m
             mm ^= lsb
     max_size = masks[0].bit_count()
-    elems = [e for e in range(u) if rem >> e & 1]
+    elems = sorted((e for e in range(u) if rem >> e & 1),
+                   key=lambda e: len(elem_sets[e]))
     pack_order = sorted(elems, key=lambda e: co[e].bit_count())
     lb = taken + max(-(-rem.bit_count() // max_size), 1)
     if lb >= ub:
@@ -154,24 +155,19 @@ def solve_case(u, masks):
         # packing lower bound: elements no two in one set need distinct sets
         forbidden = 0
         pack = 0
-        for e in pack_order:
+        for e in pack_order if pc <= left * 7 else ():
             if rem >> e & 1 and not (forbidden >> e) & 1:
                 pack += 1
                 if pack > left:
                     fail[rem] = left
                     return False
                 forbidden |= co[e]
-        # branch on uncovered element with fewest covering sets
-        best_opts = None
-        best_len = 1000
+        # branch on uncovered element with fewest covering sets (elems is
+        # sorted by covering-set count, so the first uncovered is the min)
         for e in elems:
             if rem >> e & 1:
-                opts = elem_sets[e]
-                if len(opts) < best_len:
-                    best_opts = opts
-                    best_len = len(opts)
-                    if best_len <= 2:
-                        break
+                best_opts = elem_sets[e]
+                break
         # gains, drop dominated options, try largest gain first
         gains = []
         for m in best_opts:
